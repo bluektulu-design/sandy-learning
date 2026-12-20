@@ -512,6 +512,28 @@
   .cqty span { width: 26px; height: 24px; display: inline-flex; }
   .cqty svg { width: 100%; height: 100%; }
 
+
+  /* ===== Fix .mini-stage .it, .ten-group, .compare-grid ===== */
+  .mini-stage { align-items: center; padding: 8px; }
+  .mini-stage .it { width: 48px; height: 44px; display: inline-flex; position: relative; }
+  .mini-stage .it svg { width: 100%; height: 100%; }
+  .mini-stage .it.gone { opacity: 0.35; }
+  .mini-stage .it.gone::after {
+    content: "✕"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 30px; color: #E11D48; font-weight: 900;
+  }
+  .ten-group {
+    display: inline-flex; flex-wrap: wrap; max-width: 310px; gap: 3px; padding: 6px 8px; margin: 4px;
+    background: #FEFCE8; border: 3px solid #FACC15; border-radius: 16px; justify-content: center;
+  }
+  .ones-group {
+    display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 6px 8px; margin: 4px;
+    background: #EFF6FF; border: 2.5px dashed #93C5FD; border-radius: 16px; justify-content: center;
+  }
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0 12px; }
+  .side-box { background: #FFFDF7; border: 3px solid #FDE68A; border-radius: 20px; padding: 10px; }
+  .side-label { text-align: center; font-size: 18px; font-weight: 900; color: #92400E; margin-bottom: 6px; }
+
 </style>
 </head>
 <body>
