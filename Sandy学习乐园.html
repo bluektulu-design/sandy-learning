@@ -815,21 +815,70 @@ const SVGS = {
   function shuffle(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   function todayStr() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 
+  /* ===== audio: iPadOS / iOS Safari friendly =====
+     - navigator.audioSession "playback": 静音开关打开时也能出声（支持的系统）
+     - 首次触摸时同步创建并 resume AudioContext，播放一帧静音解锁
+     - tone() 在 suspended 时先 resume 再起音，避免丢音
+     - speechSynthesis：只在正在说话时 cancel；持有 utterance 引用防止被回收；
+       多句按 onend 链式朗读；优先本地正常人声 */
   let audioCtx = null;
-  function tone(freq, start, dur, type, vol) {
-    if (stats.muted) return;
+  let audioUnlocked = false;
+  function setPlaybackSession() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {}
+  }
+  function getAudioCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    if (!audioCtx) { try { audioCtx = new AC(); } catch (e) { audioCtx = null; } }
+    return audioCtx;
+  }
+  function resumeAudioCtx() {
+    const ctx = getAudioCtx();
+    if (ctx && ctx.state !== "running" && ctx.state !== "closed") { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    return ctx;
+  }
+  function unlockAudio() {
+    setPlaybackSession();
+    const ctx = resumeAudioCtx();
+    if (ctx && !audioUnlocked) {
+      try {
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf; src.connect(ctx.destination); src.start(0);
+        audioUnlocked = true;
+      } catch (e) {}
+    }
+    warmVoices();
+  }
+  ["touchstart", "touchend", "pointerdown", "mousedown", "click", "keydown"].forEach(t => {
+    document.addEventListener(t, unlockAudio, { capture: true, passive: true });
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && audioCtx) resumeAudioCtx(); });
+
+  function scheduleTone(ctx, freq, start, dur, type, vol) {
     try {
-      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      const now = audioCtx.currentTime + start;
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      const now = ctx.currentTime + start + 0.005;
       osc.type = type || "sine"; osc.frequency.value = freq;
       gain.gain.setValueAtTime(0.001, now);
       gain.gain.exponentialRampToValueAtTime(vol || 0.12, now + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.connect(gain); gain.connect(ctx.destination);
       osc.start(now); osc.stop(now + dur + 0.02);
+    } catch (e) {}
+  }
+  function tone(freq, start, dur, type, vol) {
+    if (stats.muted) return;
+    try {
+      setPlaybackSession();
+      const ctx = getAudioCtx(); if (!ctx) return;
+      if (ctx.state === "suspended" || ctx.state === "interrupted") {
+        let p = null;
+        try { p = ctx.resume(); } catch (e) {}
+        if (p && p.then) p.then(() => scheduleTone(ctx, freq, start, dur, type, vol)).catch(() => {});
+        else scheduleTone(ctx, freq, start, dur, type, vol);
+      } else {
+        scheduleTone(ctx, freq, start, dur, type, vol);
+      }
     } catch (e) {}
   }
   const sfxGood = () => { tone(523, 0, 0.16, "triangle", 0.15); tone(659, 0.11, 0.16, "triangle", 0.15); tone(784, 0.22, 0.26, "triangle", 0.16); };
@@ -838,31 +887,82 @@ const SVGS = {
   const sfxFanfare = () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.13, i === 3 ? 0.45 : 0.16, "triangle", 0.16)); };
 
   const canSpeak = ("speechSynthesis" in window) && (typeof SpeechSynthesisUtterance !== "undefined");
-  function speak(text, lang, rate) {
-    if (stats.muted || !canSpeak) return;
+  let voiceList = [];
+  function warmVoices() {
+    if (!canSpeak) return;
+    try { const v = window.speechSynthesis.getVoices(); if (v && v.length) voiceList = v; } catch (e) {}
+  }
+  if (canSpeak) {
+    warmVoices();
+    try { window.speechSynthesis.addEventListener("voiceschanged", warmVoices); } catch (e) { try { window.speechSynthesis.onvoiceschanged = warmVoices; } catch (e2) {} }
+  }
+  const NOVELTY_VOICES = /bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|albert|eddy|flo|grandma|grandpa|reed|rocko|sandy \(novelty\)|shelley|bubbles/i;
+  function normLang(l) { return String(l || "").toLowerCase().replace(/_/g, "-"); }
+  function pickVoice(lang) {
+    warmVoices();
+    const want = normLang(lang), base = want.slice(0, 2);
+    const vs = (voiceList || []).filter(v => v && !NOVELTY_VOICES.test(v.name || ""));
+    const langOf = v => normLang(v.lang);
+    return vs.find(v => v.localService && langOf(v) === want)
+      || vs.find(v => v.localService && langOf(v).startsWith(base))
+      || vs.find(v => langOf(v) === want)
+      || vs.find(v => langOf(v).startsWith(base))
+      || null; // 找不到就只设 lang，让系统用默认人声
+  }
+  const heldUtterances = []; // 防止 iOS Safari 提前回收 utterance 导致没声音
+  let speechSeq = 0;
+  function releaseUtterance(u) { const i = heldUtterances.indexOf(u); if (i >= 0) heldUtterances.splice(i, 1); }
+  function stopSpeech() {
+    speechSeq++;
+    if (!canSpeak) return;
+    try { const ss = window.speechSynthesis; if (ss.speaking || ss.pending) ss.cancel(); } catch (e) {}
+    heldUtterances.length = 0;
+  }
+  function speakChain(lines, onDone) { // [{t, lang, rate}]，第一条在当前调用栈里同步 speak
+    if (stats.muted || !canSpeak || !lines || !lines.length) return;
     try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = lang || "en-US"; u.rate = rate == null ? 0.82 : rate; u.pitch = 1.05;
-      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-      const m = voices.find(v => v.lang && v.lang.toLowerCase().replace("_", "-").startsWith(u.lang.slice(0, 2)));
-      if (m) u.voice = m;
-      window.speechSynthesis.speak(u);
+      setPlaybackSession();
+      stopSpeech();
+      const seq = speechSeq;
+      const queue = lines.filter(l => l && l.t);
+      const next = () => {
+        if (seq !== speechSeq || stats.muted) return;
+        const l = queue.shift();
+        if (!l) { if (onDone) onDone(); return; }
+        const u = new SpeechSynthesisUtterance(String(l.t));
+        u.lang = l.lang || "zh-CN";
+        u.rate = l.rate != null ? l.rate : (u.lang.toLowerCase().startsWith("en") ? 0.82 : 0.95);
+        u.pitch = 1.05; u.volume = 1;
+        const v = pickVoice(u.lang); if (v) u.voice = v;
+        heldUtterances.push(u);
+        let advanced = false;
+        const advance = () => {
+          if (advanced) return; advanced = true;
+          releaseUtterance(u);
+          if (queue.length) next(); else if (seq === speechSeq && onDone) onDone();
+        };
+        u.onend = advance;
+        u.onerror = advance;
+        window.speechSynthesis.speak(u);
+        if (queue.length) {
+          // 兜底：个别 iOS 版本不触发 onend 时，等这句说完再继续下一句
+          const est = Math.min(15000, 1200 + String(l.t).length * 320);
+          setTimeout(function waitEnd() {
+            if (advanced || seq !== speechSeq) return;
+            let busy = false; try { busy = window.speechSynthesis.speaking || window.speechSynthesis.pending; } catch (e) {}
+            if (busy) { setTimeout(waitEnd, 400); return; }
+            advance();
+          }, est);
+        }
+      };
+      next();
     } catch (e) {}
   }
-  function speakLines(lines) { // [{t, lang}]
-    if (stats.muted || !canSpeak) return;
-    try {
-      window.speechSynthesis.cancel();
-      lines.forEach(l => {
-        const u = new SpeechSynthesisUtterance(l.t);
-        u.lang = l.lang || "zh-CN"; u.rate = l.lang === "en-US" ? 0.82 : 0.95; u.pitch = 1.05;
-        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        const m = voices.find(v => v.lang && v.lang.toLowerCase().replace("_", "-").startsWith(u.lang.slice(0, 2)));
-        if (m) u.voice = m;
-        window.speechSynthesis.speak(u);
-      });
-    } catch (e) {}
+  function speak(text, lang, rate) {
+    speakChain([{ t: text, lang: lang || "en-US", rate: rate == null ? 0.82 : rate }]);
+  }
+  function speakLines(lines, onDone) { // [{t, lang}]
+    speakChain((lines || []).map(l => ({ t: l.t, lang: l.lang || "zh-CN" })), onDone);
   }
 
   function sparkle() {
@@ -1138,7 +1238,7 @@ const SVGS = {
       ch.className = "choices c" + q.options.length;
       q.options.forEach(v => ch.appendChild(makeChoice({ key: v.id }, "", '<span class="pic">' + picOf(v) + '</span>')));
       q.answer = q.target.id;
-      setTimeout(() => { if (currentScreen === "screenPlay") speak(q.say, "en-US"); }, 450);
+      if (currentScreen === "screenPlay") speak(q.say, "en-US"); // 在点击事件里同步朗读，iPad 才不会拦截
     } else if (q.sub === "word") {
       prompt.innerHTML = '看图，选出正确的英文<span class="en">Look and choose</span>';
       body.innerHTML = '<div class="pic-stage"><div class="big-pic">' + picOf(q.target) + '</div></div>';
@@ -1236,7 +1336,6 @@ const SVGS = {
     if (q.area === "english") {
       const v = q.target;
       if (q.sub === "listen") {
-        speak(q.say, "en-US");
         return "没关系，再听一次 🔊 注意听它的声音，再一张一张看看图片。";
       }
       return "没关系，再看看图片：这是" + v.zh + "。想想它的英文名字，再选一次。";
@@ -1260,7 +1359,6 @@ const SVGS = {
     if (q.area === "english") {
       const v = q.target;
       const said = q.phrase ? phraseText(q.phrase, v) : v.say;
-      speakLines([{ t: said, lang: "en-US" }]);
       return "看这里，绿色框里的就是答案：" + said + "（" + v.zh + "）";
     }
     if (q.sub === "count") return "看这里，一共有 " + q.n + " " + q.item.mw + q.item.zh + "。";
@@ -1321,13 +1419,15 @@ const SVGS = {
       const lvlMsg = updateDifficulty(q.area, first);
       save();
       $("starCount").textContent = stats.stars;
+      const roundPraised = q.area === "logic" || (session.kind === "daily" && session.idx >= session.plan.length);
+      if (roundPraised && q.area === "english") { const v0 = q.target; speakAfterPraise = [{ t: q.phrase ? phraseText(q.phrase, v0) : v0.say, lang: "en-US" }]; }
       if (q.area === "logic") { praiseRound(false); sparkle(); }
       else if (session.kind === "daily" && session.idx >= session.plan.length) { praiseRound(true); sparkle(); }
       else if (first) { sfxGood(); sparkle(); } else { tone(523, 0, 0.2, "triangle", 0.12); }
       let praise = first ? pick(PRAISE) : "你找到答案啦，真棒！";
       if (q.area === "logic") praise = "🎉 太棒了，Sandy！ Great job, Sandy!";
-      if (q.area === "english") { praise += " " + (q.phrase ? phraseText(q.phrase, q.target) : q.target.say) + "（" + q.target.zh + "）"; speak(q.phrase ? phraseText(q.phrase, q.target) : q.target.say, "en-US"); }
-      else if (q.area !== "logic") speak(praise.replace(/[！!，].*$/, ""), "zh-CN");
+      if (q.area === "english") { const said = q.phrase ? phraseText(q.phrase, q.target) : q.target.say; praise += " " + said + "（" + q.target.zh + "）"; if (!roundPraised) speak(said, "en-US"); }
+      else if (q.area !== "logic" && !roundPraised) speak(praise.replace(/[！!，].*$/, ""), "zh-CN");
       setBubble(praise + (first ? " ⭐" : ""), "good", lvlMsg);
       showNext();
     } else {
@@ -1337,7 +1437,8 @@ const SVGS = {
         sfxSoft();
         const h = hintText();
         setBubble(h, "hint");
-        speak(h.replace(/🔊/g, ""), "zh-CN");
+        if (q.area === "english" && q.sub === "listen") speakLines([{ t: q.say, lang: "en-US" }, { t: h.replace(/🔊/g, ""), lang: "zh-CN" }]);
+        else speak(h.replace(/🔊/g, ""), "zh-CN");
       } else {
         q.done = true;
         sfxSoft();
@@ -1347,7 +1448,8 @@ const SVGS = {
         save();
         const t = revealText();
         setBubble(t + " 没关系，下一题再试试！", "answer", lvlMsg);
-        speak(t, "zh-CN");
+        if (q.area === "english") { const v = q.target; speakLines([{ t: q.phrase ? phraseText(q.phrase, v) : v.say, lang: "en-US" }, { t: t, lang: "zh-CN" }]); }
+        else speak(t, "zh-CN");
         showNext();
       }
     }
@@ -1397,7 +1499,7 @@ const SVGS = {
     $("btnPracticed").addEventListener("click", finishSpeak);
     if (!hasMicAPI || micState === "denied" || micState === "unavailable") showNoMic(!hasMicAPI ? "unavailable" : micState);
     setBubble("先点“听示范”，再大声跟着读。可以录音听听自己的声音，也可以直接大声读。");
-    setTimeout(() => { if (currentScreen === "screenPlay" && q && q.sub === "speak" && !q.done) speak(q.say, "en-US"); }, 450);
+    if (currentScreen === "screenPlay" && q && q.sub === "speak" && !q.done) speak(q.say, "en-US"); // 同步朗读示范
   }
 
   function showNoMic(reason) {
@@ -1412,7 +1514,7 @@ const SVGS = {
   function toggleRecord() {
     if (recorder && recorder.state === "recording") { stopRecording(false); return; }
     if (!hasMicAPI) { micState = "unavailable"; showNoMic("unavailable"); return; }
-    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+    stopSpeech();
     navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
       recStream = stream; micState = "ok";
       let mr;
@@ -1445,7 +1547,8 @@ const SVGS = {
 
   function playMine() {
     if (!recURL) return;
-    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+    stopSpeech();
+    setPlaybackSession();
     try {
       if (myAudio) { myAudio.pause(); }
       myAudio = new Audio(recURL);
@@ -1491,8 +1594,7 @@ const SVGS = {
     $("endStars").textContent = "⭐".repeat(shown);
     $("endSub").innerHTML = "Sandy，你完成了 " + res.length + " 道题，得到 " + stars + " 颗星星！<br>小恐龙们都为你鼓掌 👏 休息一下，喝口水吧。";
     $("btnEndAgain").textContent = session.kind === "daily" ? "▶ 再挑战一次" : "▶ 继续玩";
-    praiseRound(true);
-    setTimeout(() => speak("今天先到这里，休息一下吧。", "zh-CN"), 4200);
+    praiseRound(true, [{ t: "今天先到这里，休息一下吧。", lang: "zh-CN" }]);
   }
 
   /* ===== parent gate & area ===== */
@@ -1758,7 +1860,7 @@ const SVGS = {
       const t = "看这里，绿色格子里应该放" + (q.pics ? PIC_ZH[q.pics[q.sol[r][c]]] : (q.sol[r][c] + 1)) + "。我帮你放好啦，继续吧！";
       setBubble(t, "answer"); speak(t, "zh-CN");
       q.sel = null; el.classList.remove("sel");
-      if (sudokuComplete()) setTimeout(() => finishLogic(false), 700);
+      if (sudokuComplete()) { speakChain([{ t: t, lang: "zh-CN" }], () => praiseRound(false)); setTimeout(() => finishLogic(false, true), 700); }
     } else {
       setTimeout(() => { if (q.grid[r][c] !== q.sol[r][c]) { el.innerHTML = sudokuSym(q.grid[r][c] === v ? -1 : q.grid[r][c]); el.classList.remove("bad"); } }, 650);
       const t = "再想想：" + sudokuConflictText(r, c, v) + "。看看这一行、这一列和粗框里还缺什么？";
@@ -1934,14 +2036,14 @@ const SVGS = {
   }
 
   /* ----- logic completion & guidance for 对应 ----- */
-  function finishLogic(firstTry) {
+  function finishLogic(firstTry, alreadyPraised) {
     if (q.done) return;
     q.done = true;
     recordResult(firstTry, 1);
     const lvlMsg = updateDifficulty("logic", firstTry);
     save();
     $("starCount").textContent = stats.stars;
-    praiseRound(false);
+    if (!alreadyPraised) praiseRound(false);
     sparkle();
     const name = q.sub === "sudoku" ? "数独完成啦！" : q.sub === "connect" ? "全部连对啦！" : "答对啦！";
     setBubble("🎉 " + name + (firstTry ? " 一次就完成，真棒！" : " 你做到啦，真棒！") + " ⭐", "good", lvlMsg);
@@ -1969,10 +2071,14 @@ const SVGS = {
   }
   const PRAISE_ZH = ["太棒了，Sandy！", "Sandy，你真棒！", "真厉害，Sandy！"];
   const PRAISE_EN = ["Great job, Sandy!", "Well done, Sandy!", "Awesome, Sandy!"];
-  function praiseRound(big) {
+  let speakAfterPraise = null;
+  function praiseRound(big, extraLines) {
     praiseChime();
     const i = rnd(PRAISE_ZH.length);
-    setTimeout(() => speakLines([{ t: PRAISE_ZH[i], lang: "zh-CN" }, { t: PRAISE_EN[i], lang: "en-US" }]), 250);
+    const lines = [{ t: PRAISE_ZH[i], lang: "zh-CN" }, { t: PRAISE_EN[i], lang: "en-US" }];
+    if (speakAfterPraise) { lines.push.apply(lines, speakAfterPraise); speakAfterPraise = null; }
+    if (extraLines) lines.push.apply(lines, extraLines);
+    speakLines(lines); // 与铃声同步启动，不放进 setTimeout（iPad 会拦截延迟朗读）
   }
 
   /* ===== wiring ===== */
@@ -1987,9 +2093,10 @@ const SVGS = {
     stats.muted = !stats.muted; save();
     $("btnSound").textContent = stats.muted ? "🔇" : "🔊";
     $("btnSound").classList.toggle("muted", stats.muted);
-    if (stats.muted) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    if (stats.muted) { stopSpeech(); }
+    else { unlockAudio(); tone(784, 0, 0.12, "triangle", 0.16); tone(1046, 0.1, 0.2, "triangle", 0.16); speak("声音打开啦！", "zh-CN"); }
   });
-  $("btnHome").addEventListener("click", () => { try { window.speechSynthesis.cancel(); } catch (e) {} show("screenHome"); });
+  $("btnHome").addEventListener("click", () => { stopSpeech(); show("screenHome"); });
   $("cardDaily").addEventListener("click", () => { sfxTap(); startSession("daily"); });
   $("cardEnglish").addEventListener("click", () => { sfxTap(); show("screenEnglish"); });
   $("cardMath").addEventListener("click", () => { sfxTap(); show("screenMath"); });
