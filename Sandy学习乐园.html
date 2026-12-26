@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- sandy-learning-v3 -->
+<!-- sandy-learning-v3.1 -->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -548,6 +548,10 @@
   .pv-ones .it svg { width:100%; height:100%; }
   .pv-count { margin-top:6px; font-weight:800; font-size:15px; color:#9A3412; }
   .pv-eq { display:flex; flex-direction:column; gap:8px; align-items:center; width:100%; }
+  .pv-grid { display:grid; grid-template-columns: 54px minmax(140px, 1fr) minmax(140px, 1fr); gap:8px; align-items:stretch; width:100%; max-width:540px; }
+  .pv-grid-head { background:#FFEDD5; border:2px solid #FB923C; border-radius:12px; padding:6px; font-weight:900; font-size:20px; color:#C2410C; text-align:center; }
+  .pv-grid-cell { background:#FFF7ED; border:2px solid #FDBA74; border-radius:14px; padding:8px; display:flex; flex-wrap:wrap; gap:5px; justify-content:center; align-items:center; min-height:56px; }
+  .pv-grid-num { display:flex; align-items:center; justify-content:center; font-weight:900; font-size:22px; color:#EA580C; }
   .pv-row { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; }
   .pv-label { font-weight:900; font-size:18px; color:#EA580C; min-width:28px; }
   .pv-plus { font-size:28px; font-weight:900; color:#EA580C; }
@@ -1980,7 +1984,7 @@ const SVGS = {
     { id: "what-honey", qEn: "What can a bee make?", qZh: "蜜蜂会酿什么？", answer: "Honey", optsLabels: ["Honey", "Milk", "Juice"], wh: "what", noPic: true },
     { id: "where-fish", qEn: "Where does a clownfish live?", qZh: "小丑鱼住在哪里？", answer: "ocean", optsLabels: ["ocean", "sky", "desert"], wh: "where", pic: "clownfish", noPicChoice: true },
     { id: "who-fly2", qEn: "Who has wings?", qZh: "谁有翅膀？", answer: "butterfly", opts: ["butterfly", "snake", "frog"], wh: "who" },
-    { id: "what-see", qEn: "What do you see in the picture?", qZh: "图上你看见什么？", answer: "stegosaurus", opts: ["stegosaurus", "crab", "cloud"], wh: "what" },
+    { id: "what-see", qEn: "What do you see in the picture?", qZh: "图上你看见什么？", answer: "Stegosaurus", optsLabels: ["Stegosaurus", "Crab", "Cloud"], wh: "what", pic: "stegosaurus", noPicChoice: true },
     { id: "where-bird", qEn: "Where can a Pteranodon fly?", qZh: "翼龙能在哪里飞？", answer: "sky", optsLabels: ["sky", "land", "underground"], wh: "where", pic: "pteranodon", noPicChoice: true },
     { id: "who-slow", qEn: "Who is slow?", qZh: "谁走得慢？", answer: "turtle", opts: ["turtle", "deinonychus", "dragonfly"], wh: "who" },
     { id: "what-color", qEn: "What color is a leaf?", qZh: "叶子是什么颜色？", answer: "green", optsLabels: ["green", "blue", "black"], wh: "what", pic: "leaf", noPicChoice: true }
@@ -2013,27 +2017,31 @@ const SVGS = {
     const id = picIdOrFallback(itemId);
     const aT = Math.floor(a / 10), aO = a % 10;
     const bT = Math.floor(b / 10), bO = b % 10;
-    function col(tens, ones) {
-      let bundles = "";
+    function bundlesHtml(tens) {
+      if (!tens) return '<span style="color:#9A3412;font-weight:800;">0</span>';
+      let out = "";
       for (let t = 0; t < tens; t++) {
-        bundles += '<div class="pv-bundle">';
-        for (let i = 0; i < 10; i++) bundles += '<span class="it">' + itemHTML(id) + "</span>";
-        bundles += "</div>";
+        out += '<div class="pv-bundle">';
+        for (let i = 0; i < 10; i++) out += '<span class="it">' + itemHTML(id) + "</span>";
+        out += "</div>";
       }
-      let onesHtml = "";
-      for (let i = 0; i < ones; i++) onesHtml += '<span class="it">' + itemHTML(id) + "</span>";
-      return '<div class="pv-board" style="margin:4px 0;">' +
-        '<div class="pv-col"><div class="pv-head">十</div><div class="pv-body">' + (bundles || "—") + "</div></div>" +
-        '<div class="pv-col"><div class="pv-head">一</div><div class="pv-body pv-ones">' + (onesHtml || "—") + "</div></div></div>";
+      return out;
     }
-    let html = '<div class="pv-eq">';
-    html += '<div class="pv-row"><span class="pv-label">' + a + "</span>" + col(aT, aO) + "</div>";
-    html += '<div class="pv-plus">＋</div>';
-    html += '<div class="pv-row"><span class="pv-label">' + b + "</span>" + col(bT, bO) + "</div>";
+    function onesHtml(ones) {
+      if (!ones) return '<span style="color:#9A3412;font-weight:800;">0</span>';
+      let out = "";
+      for (let i = 0; i < ones; i++) out += '<span class="it">' + itemHTML(id) + "</span>";
+      return out;
+    }
+    let html = '<div class="pv-eq"><div class="pv-grid">';
+    html += '<div></div><div class="pv-grid-head pv-head">十</div><div class="pv-grid-head pv-head">一</div>';
+    html += '<div class="pv-grid-num">' + a + '</div><div class="pv-grid-cell">' + bundlesHtml(aT) + '</div><div class="pv-grid-cell pv-ones">' + onesHtml(aO) + '</div>';
+    html += '<div class="pv-grid-num">＋' + b + '</div><div class="pv-grid-cell">' + bundlesHtml(bT) + '</div><div class="pv-grid-cell pv-ones">' + onesHtml(bO) + '</div>';
+    html += '</div>';
     if (carry) {
       html += '<div class="pv-carry-note">个位 ' + aO + " + " + bO + " = " + (aO + bO) + "，满 10 就捆成 <b>1 个十</b>，再和十位合起来！</div>";
     } else {
-      html += '<div class="pv-carry-note">先加「一」再加「十」，个位还不到 10，不用进位。</div>';
+      html += '<div class="pv-carry-note">对齐「十」和「一」：先加「一」再加「十」，个位不到 10 不用进位。</div>';
     }
     html += "</div>";
     return html;
@@ -2159,7 +2167,7 @@ function enAllowedModes(reqSub, lvl) {
       return {
         area: "english", sub: "word", mode, skill: "word", lvl, target, wh: item.wh,
         say: item.qEn, promptZh: item.qZh, choices, answer: item.answer,
-        labelOnly: !!item.optsLabels, showTargetPic: !item.noPic || !!item.pic, sig, wrong: 0, done: false
+        labelOnly: !!item.optsLabels, showTargetPic: !!item.pic, sig, wrong: 0, done: false
       };
     }
 
