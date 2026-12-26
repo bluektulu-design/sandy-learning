@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- sandy-learning-v3 -->
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -533,6 +534,45 @@
   .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0 12px; }
   .side-box { background: #FFFDF7; border: 3px solid #FDE68A; border-radius: 20px; padding: 10px; }
   .side-label { text-align: center; font-size: 18px; font-weight: 900; color: #92400E; margin-bottom: 6px; }
+
+
+  /* ===== v3: place value, subtraction guide, English story/dialogue ===== */
+  .pv-board { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin:8px 0 4px; }
+  .pv-col { background:#FFF7ED; border:3px solid #FDBA74; border-radius:18px; padding:10px; min-width:120px; text-align:center; }
+  .pv-head { font-weight:900; font-size:22px; color:#C2410C; margin-bottom:6px; }
+  .pv-body { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; min-height:52px; align-items:center; }
+  .pv-bundle { display:inline-flex; flex-wrap:wrap; width:56px; gap:1px; background:#FFEDD5; border:2px solid #FB923C; border-radius:10px; padding:3px; justify-content:center; }
+  .pv-bundle .it { width:14px; height:14px; }
+  .pv-bundle .it svg { width:100%; height:100%; }
+  .pv-ones .it { width:36px; height:34px; display:inline-flex; }
+  .pv-ones .it svg { width:100%; height:100%; }
+  .pv-count { margin-top:6px; font-weight:800; font-size:15px; color:#9A3412; }
+  .pv-eq { display:flex; flex-direction:column; gap:8px; align-items:center; width:100%; }
+  .pv-row { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  .pv-label { font-weight:900; font-size:18px; color:#EA580C; min-width:28px; }
+  .pv-plus { font-size:28px; font-weight:900; color:#EA580C; }
+  .pv-carry-note { margin-top:8px; background:#FEF3C7; border:2px dashed #F59E0B; border-radius:14px; padding:8px 12px; font-weight:800; color:#92400E; font-size:15px; }
+  .pv-num { font-size:34px; font-weight:900; color:#9A3412; }
+  .guide-box { background:linear-gradient(180deg,#ECFDF5,#FFF); border:3px solid #6EE7B7; border-radius:20px; padding:12px; }
+  .guide-actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
+  .guide-actions button { border:none; border-radius:999px; padding:12px 18px; font-size:18px; font-weight:900; cursor:pointer; }
+  .btn-take { background:#F97316; color:#fff; }
+  .btn-know { background:#10B981; color:#fff; }
+  .btn-replay { background:#38BDF8; color:#fff; }
+  .story-seq { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:8px 0; }
+  .story-card { width:100px; background:#EFF6FF; border:3px solid #93C5FD; border-radius:16px; padding:8px; text-align:center; cursor:pointer; position:relative; }
+  .story-card .pic { width:84px; height:66px; margin:0 auto; }
+  .story-card .ord { position:absolute; top:-8px; right:-8px; width:28px; height:28px; border-radius:50%; background:#2563EB; color:#fff; font-weight:900; display:flex; align-items:center; justify-content:center; }
+  .story-card.picked { border-color:#2563EB; box-shadow:0 0 0 3px #BFDBFE; }
+  .story-card.done-ok { border-color:#10B981; }
+  .dlg-box { background:#FDF4FF; border:3px solid #E9D5FF; border-radius:18px; padding:12px; text-align:left; }
+  .dlg-line { margin:6px 0; font-size:18px; font-weight:800; }
+  .dlg-line .who { color:#7C3AED; }
+  .opp-pair { display:flex; gap:16px; justify-content:center; align-items:center; flex-wrap:wrap; }
+  .opp-card { background:#FFF; border:3px solid #FBCFE8; border-radius:16px; padding:10px; text-align:center; min-width:110px; }
+  .desc-chip { display:inline-block; background:#DBEAFE; color:#1D4ED8; border-radius:999px; padding:4px 10px; font-weight:800; margin:2px; }
+  .it.take-anim { transition: opacity .45s ease, transform .45s ease; }
+  .it.take-anim.away { opacity:.2; transform: translateY(-12px) scale(.85); }
 
 </style>
 </head>
@@ -1404,18 +1444,18 @@ const SVGS = {
     logic:   { 1: "探索起步", 2: "恐龙小将", 3: "森林侦探", 4: "逻辑大师" }
   };
   const EN_LEVELS = {
-    1: "第 1 阶 · 核心词听音/选词（3 选 1）",
-    2: "第 2 阶 · 扩充词库 + 按类别找动物（4 选 1）",
-    3: "第 3 阶 · 短语与特征线索 + 跟我读",
-    4: "第 4 阶 · 生活短句问答 + 补全句子",
-    5: "第 5 阶 · 自然拼读首字母 + 英文小谜语"
+    1: "第 1 阶 · 听音选图 / 看图选词",
+    2: "第 2 阶 · 分类找动物 + 听短句选图",
+    3: "第 3 阶 · 特征线索 / 大小颜色动作描述 / 跟我读",
+    4: "第 4 阶 · Who/What/Where + 反义词 + 简单对话",
+    5: "第 5 阶 · 故事排图 / 开头音 / 谜语 / 对话挑战"
   };
   const MATH_LEVELS = {
     1: "第 1 阶 · 1–10 数数/比多少/找缺数/数字配量",
-    2: "第 2 阶 · 10 以内看图加减/凑 10/图形规律",
-    3: "第 3 阶 · 10–20 十个一捆/20 以内加减/比大小/跳数",
-    4: "第 4 阶 · 20–50 认数/两位数加减/数列/恐龙应用题",
-    5: "第 5 阶 · 100 以内加减/未知数/两步故事/大小排序"
+    2: "第 2 阶 · 加法看图 + 减法「拿走」引导课 + 凑 10",
+    3: "第 3 阶 · 十和一（位值）/ 20 以内加减 / 跳数",
+    4: "第 4 阶 · 不进位两位数加法（十|一列）+ 应用题",
+    5: "第 5 阶 · 进位两位数（10 个一捆成十）/ 未知数 / 两步故事"
   };
   const LOGIC_LEVELS = {
     1: "第 1 阶 · 数独空 3–4 格 · 3 对栖息地连线 · 相同/归类",
@@ -1425,7 +1465,8 @@ const SVGS = {
   };
 
   /* ===== Persistence + Shuffle Bag + Deduplication ===== */
-  const KEY = "sandy_learning_app_v2";
+  const KEY = "sandy_learning_app_v3";
+  const PREV_KEY = "sandy_learning_app_v2";
   const OLD_KEY = "sandy_learning_app_v1";
   const SKILLS = [
     ["listening", "听力：听音/线索/谜语"], ["word", "认词：选词/问答/拼读"], ["speaking", "跟读练习"],
@@ -1434,13 +1475,14 @@ const SVGS = {
   ];
   function freshStats() {
     const s = {
-      v: 2, stars: 0, muted: false, dailyDone: 0, dailyDates: [],
+      v: 3, stars: 0, muted: false, dailyDone: 0, dailyDates: [],
       level: { english: 1, math: 1, logic: 1 },
       streak: { english: { ok: 0, bad: 0 }, math: { ok: 0, bad: 0 }, logic: { ok: 0, bad: 0 } },
       decks: {},
       recentWords: [],
       recentSig: { english: [], math: [], logic: [] },
       lastSub: { english: "", math: "", logic: "" },
+      guides: { subtraction: false, forceSubGuide: false },
       skills: {}, recent: []
     };
     SKILLS.forEach(([k]) => { s.skills[k] = { tries: 0, first: 0, helped: 0, recorded: 0 }; });
@@ -1454,12 +1496,15 @@ const SVGS = {
   }
   function load() {
     try {
-      const raw = window.localStorage.getItem(KEY) || window.localStorage.getItem(OLD_KEY);
+      const raw = window.localStorage.getItem(KEY) || window.localStorage.getItem(PREV_KEY) || window.localStorage.getItem(OLD_KEY);
       if (raw) {
         const o = JSON.parse(raw);
         const f = freshStats();
         stats = Object.assign(f, o);
-        stats.v = 2;
+
+        if (!stats.guides) stats.guides = { subtraction: false, forceSubGuide: false };
+        if (typeof stats.guides.subtraction !== "boolean") stats.guides.subtraction = false;
+        stats.v = 3;
         stats.level = {
           english: clampLevel("english", o.level && o.level.english ? o.level.english : 1),
           math: clampLevel("math", o.level && o.level.math ? o.level.math : 1),
@@ -1830,28 +1875,205 @@ const SVGS = {
     { id: "chameleon", qEn: "What cool trick can a chameleon do?", qZh: "变色龙有什么神奇本领？", ans: "Change color", opts: ["Change color", "Fly high", "Make honey"] }
   ];
 
-  function enAllowedModes(reqSub, lvl) {
+  const EN_SENTENCES = [
+    { id: "see-trex", en: "I see a T-Rex.", zh: "我看见一只霸王龙。", answer: "trex", opts: ["trex", "dolphin", "bee"] },
+    { id: "big-whale", en: "The whale is big.", zh: "鲸鱼很大。", answer: "whale", opts: ["whale", "ant", "egg"] },
+    { id: "frog-jump", en: "The frog can jump.", zh: "青蛙会跳。", answer: "frog", opts: ["frog", "shark", "flower"] },
+    { id: "bee-fly", en: "The bee can fly.", zh: "蜜蜂会飞。", answer: "bee", opts: ["bee", "turtle", "crab"] },
+    { id: "shark-swim", en: "The shark can swim.", zh: "鲨鱼会游泳。", answer: "shark", opts: ["shark", "butterfly", "tree"] },
+    { id: "like-dino", en: "I like dinosaurs.", zh: "我喜欢恐龙。", answer: "trex", opts: ["trex", "cloud", "shell"] },
+    { id: "turtle-slow", en: "The turtle is slow.", zh: "海龟很慢。", answer: "turtle", opts: ["turtle", "deinonychus", "dragonfly"] },
+    { id: "butterfly-pretty", en: "The butterfly is pretty.", zh: "蝴蝶很漂亮。", answer: "butterfly", opts: ["butterfly", "crocodile", "volcano"] },
+    { id: "crab-side", en: "The crab walks sideways.", zh: "螃蟹横着走。", answer: "crab", opts: ["crab", "pteranodon", "flower"] },
+    { id: "dolphin-play", en: "The dolphin likes to play.", zh: "海豚喜欢玩。", answer: "dolphin", opts: ["dolphin", "spider", "leaf"] },
+    { id: "snake-long", en: "The snake is long.", zh: "蛇很长。", answer: "snake", opts: ["snake", "ladybug", "sun"] },
+    { id: "see-ocean", en: "I see an ocean animal.", zh: "我看见一只海洋动物。", answer: "octopus", opts: ["octopus", "stegosaurus", "ant"] }
+  ];
+  const EN_STORIES = [
+    { id: "dino-egg", title: "Dinosaur egg", zh: "恐龙蛋的故事",
+      frames: [
+        { pic: "egg", en: "First, I see an egg.", zh: "首先，我看见一个蛋。" },
+        { pic: "trex", en: "Then, a baby T-Rex comes out.", zh: "然后，小霸王龙出来了。" },
+        { pic: "sun", en: "At last, it plays in the sun.", zh: "最后，它在太阳下玩。" }
+      ] },
+    { id: "butterfly-life", title: "Butterfly", zh: "蝴蝶成长",
+      frames: [
+        { pic: "caterpillar", en: "First, a caterpillar eats a leaf.", zh: "首先，毛毛虫吃叶子。" },
+        { pic: "leaf", en: "Next, it rests on a leaf.", zh: "接着，它在叶子上休息。" },
+        { pic: "butterfly", en: "At last, it becomes a butterfly.", zh: "最后，它变成蝴蝶。" }
+      ] },
+    { id: "ocean-trip", title: "Ocean trip", zh: "海洋之旅",
+      frames: [
+        { pic: "shell", en: "First, I find a shell.", zh: "首先，我找到贝壳。" },
+        { pic: "crab", en: "Then, a crab walks by.", zh: "然后，螃蟹走过。" },
+        { pic: "dolphin", en: "At last, a dolphin jumps!", zh: "最后，海豚跳起来！" }
+      ] },
+    { id: "frog-day", title: "Frog day", zh: "青蛙的一天",
+      frames: [
+        { pic: "frog", en: "First, the frog sits.", zh: "首先，青蛙坐下。" },
+        { pic: "butterfly", en: "Then, it sees a butterfly.", zh: "然后，它看见一只蝴蝶。" },
+        { pic: "turtle", en: "At last, it plays with a turtle.", zh: "最后，它和海龟一起玩。" }
+      ] },
+    { id: "bee-honey", title: "Busy bee", zh: "忙碌的蜜蜂",
+      frames: [
+        { pic: "flower", en: "First, the bee finds a flower.", zh: "首先，蜜蜂找到花。" },
+        { pic: "bee", en: "Then, it drinks nectar.", zh: "然后，它采花蜜。" },
+        { pic: "tree", en: "At last, it flies home to the tree.", zh: "最后，它飞回树上的家。" }
+      ] },
+    { id: "fly-sky", title: "Sky friends", zh: "天空朋友",
+      frames: [
+        { pic: "pteranodon", en: "First, a Pteranodon flies high.", zh: "首先，翼龙飞得很高。" },
+        { pic: "cloud", en: "Then, it goes above the clouds.", zh: "然后，它飞过云朵。" },
+        { pic: "sun", en: "At last, it lands in the sun light.", zh: "最后，它落在阳光里。" }
+      ] }
+  ];
+  const EN_OPPOSITES = [
+    { id: "big-small", promptEn: "Which one is big?", promptZh: "哪一个是大的？", answer: "whale",
+      left: { id: "whale", label: "big", zh: "大" }, right: { id: "ant", label: "small", zh: "小" } },
+    { id: "fast-slow", promptEn: "Which one is fast?", promptZh: "哪一个跑得快？", answer: "deinonychus",
+      left: { id: "deinonychus", label: "fast", zh: "快" }, right: { id: "turtle", label: "slow", zh: "慢" } },
+    { id: "long-short", promptEn: "Which one is long?", promptZh: "哪一个是长的？", answer: "snake",
+      left: { id: "snake", label: "long", zh: "长" }, right: { id: "egg", label: "short", zh: "短" } },
+    { id: "high-low", promptEn: "Which one can go high?", promptZh: "哪一个能飞得高？", answer: "pteranodon",
+      left: { id: "pteranodon", label: "high", zh: "高" }, right: { id: "crab", label: "low", zh: "低" } },
+    { id: "wet-dry", promptEn: "Which one lives in water?", promptZh: "哪一个生活在水里？", answer: "dolphin",
+      left: { id: "dolphin", label: "wet", zh: "水里" }, right: { id: "lizard", label: "dry", zh: "陆上" } }
+  ];
+  const EN_DIALOGUES = [
+    { id: "hello-dino", lines: [
+        { who: "Teacher", en: "Hello! What do you see?", zh: "你好！你看见什么？" },
+        { who: "Sandy", en: "I see a ____.", zh: "我看见一只____。" }
+      ], answer: "trex", opts: ["trex", "bee", "shell"], full: "I see a T-Rex." },
+    { id: "where-shark", lines: [
+        { who: "Teacher", en: "Where is the shark?", zh: "鲨鱼在哪里？" },
+        { who: "Sandy", en: "It is in the ____.", zh: "它在____里。" }
+      ], answer: "ocean", optsLabels: ["ocean", "sky", "tree"], full: "It is in the ocean." },
+    { id: "can-frog", lines: [
+        { who: "Teacher", en: "What can the frog do?", zh: "青蛙会做什么？" },
+        { who: "Sandy", en: "It can ____.", zh: "它会____。" }
+      ], answer: "jump", optsLabels: ["jump", "fly", "roar"], full: "It can jump." },
+    { id: "color-ask", lines: [
+        { who: "Teacher", en: "Is the leaf green?", zh: "叶子是绿色的吗？" },
+        { who: "Sandy", en: "Yes, it is ____.", zh: "是的，它是____。" }
+      ], answer: "green", optsLabels: ["green", "blue", "red"], full: "Yes, it is green." },
+    { id: "who-fly", lines: [
+        { who: "Teacher", en: "Who can fly?", zh: "谁会飞？" },
+        { who: "Sandy", en: "The ____ can fly.", zh: "____会飞。" }
+      ], answer: "butterfly", opts: ["butterfly", "turtle", "shark"], full: "The butterfly can fly." },
+    { id: "like-ask", lines: [
+        { who: "Teacher", en: "Do you like ocean animals?", zh: "你喜欢海洋动物吗？" },
+        { who: "Sandy", en: "Yes! I like the ____.", zh: "喜欢！我喜欢____。" }
+      ], answer: "dolphin", opts: ["dolphin", "volcano", "ant"], full: "Yes! I like the dolphin." }
+  ];
+  const EN_DESCRIBE = [
+    { id: "d-big", promptEn: "Find the big animal.", promptZh: "找出大的动物。", answer: "whale", opts: ["whale", "ant", "bee"], chips: ["big"] },
+    { id: "d-small", promptEn: "Find the small insect.", promptZh: "找出小的昆虫。", answer: "ant", opts: ["ant", "brachiosaurus", "whale"], chips: ["small", "insect"] },
+    { id: "d-green", promptEn: "Find something green.", promptZh: "找出绿色的东西。", answer: "leaf", opts: ["leaf", "shark", "sun"], chips: ["green"] },
+    { id: "d-fly", promptEn: "Find who can fly.", promptZh: "找出会飞的。", answer: "dragonfly", opts: ["dragonfly", "turtle", "crab"], chips: ["can fly"] },
+    { id: "d-swim", promptEn: "Find who can swim.", promptZh: "找出会游泳的。", answer: "octopus", opts: ["octopus", "butterfly", "tree"], chips: ["can swim"] },
+    { id: "d-long", promptEn: "Find the long animal.", promptZh: "找出长长的动物。", answer: "snake", opts: ["snake", "egg", "ladybug"], chips: ["long"] },
+    { id: "d-horns", promptEn: "Find the dinosaur with horns.", promptZh: "找出有角的恐龙。", answer: "triceratops", opts: ["triceratops", "jellyfish", "bee"], chips: ["horns", "dinosaur"] },
+    { id: "d-shell", promptEn: "Find the animal with a shell.", promptZh: "找出有壳的动物。", answer: "turtle", opts: ["turtle", "shark", "pteranodon"], chips: ["shell"] }
+  ];
+  const EN_WH = [
+    { id: "who-roar", qEn: "Who can roar?", qZh: "谁会吼叫？", answer: "trex", opts: ["trex", "butterfly", "seahorse"], wh: "who" },
+    { id: "what-honey", qEn: "What can a bee make?", qZh: "蜜蜂会酿什么？", answer: "Honey", optsLabels: ["Honey", "Milk", "Juice"], wh: "what", noPic: true },
+    { id: "where-fish", qEn: "Where does a clownfish live?", qZh: "小丑鱼住在哪里？", answer: "ocean", optsLabels: ["ocean", "sky", "desert"], wh: "where", pic: "clownfish", noPicChoice: true },
+    { id: "who-fly2", qEn: "Who has wings?", qZh: "谁有翅膀？", answer: "butterfly", opts: ["butterfly", "snake", "frog"], wh: "who" },
+    { id: "what-see", qEn: "What do you see in the picture?", qZh: "图上你看见什么？", answer: "stegosaurus", opts: ["stegosaurus", "crab", "cloud"], wh: "what" },
+    { id: "where-bird", qEn: "Where can a Pteranodon fly?", qZh: "翼龙能在哪里飞？", answer: "sky", optsLabels: ["sky", "land", "underground"], wh: "where", pic: "pteranodon", noPicChoice: true },
+    { id: "who-slow", qEn: "Who is slow?", qZh: "谁走得慢？", answer: "turtle", opts: ["turtle", "deinonychus", "dragonfly"], wh: "who" },
+    { id: "what-color", qEn: "What color is a leaf?", qZh: "叶子是什么颜色？", answer: "green", optsLabels: ["green", "blue", "black"], wh: "what", pic: "leaf", noPicChoice: true }
+  ];
+
+
+  
+  function picIdOrFallback(id) {
+    if (typeof SVGS !== "undefined" && SVGS[id]) return id;
+    if (typeof VOCAB_BY_ID !== "undefined" && VOCAB_BY_ID[id]) return id;
+    return "egg";
+  }
+  function placeValueHTML(n, itemId) {
+    const tens = Math.floor(n / 10), ones = n % 10;
+    const id = picIdOrFallback(itemId);
+    let bundles = "";
+    for (let t = 0; t < tens; t++) {
+      bundles += '<div class="pv-bundle">';
+      for (let i = 0; i < 10; i++) bundles += '<span class="it">' + itemHTML(id) + "</span>";
+      bundles += "</div>";
+    }
+    let onesHtml = "";
+    for (let i = 0; i < ones; i++) onesHtml += '<span class="it">' + itemHTML(id) + "</span>";
+    return '<div class="pv-board">' +
+      '<div class="pv-col"><div class="pv-head">十</div><div class="pv-body">' + (bundles || '<span style="color:#9A3412;font-weight:800;">0</span>') + '</div><div class="pv-count">' + tens + " 个十</div></div>" +
+      '<div class="pv-col"><div class="pv-head">一</div><div class="pv-body pv-ones">' + (onesHtml || '<span style="color:#9A3412;font-weight:800;">0</span>') + '</div><div class="pv-count">' + ones + " 个一</div></div>" +
+      '</div><div class="pv-num" style="text-align:center;">= ' + n + "</div>";
+  }
+  function placeValueAddHTML(a, b, itemId, carry) {
+    const id = picIdOrFallback(itemId);
+    const aT = Math.floor(a / 10), aO = a % 10;
+    const bT = Math.floor(b / 10), bO = b % 10;
+    function col(tens, ones) {
+      let bundles = "";
+      for (let t = 0; t < tens; t++) {
+        bundles += '<div class="pv-bundle">';
+        for (let i = 0; i < 10; i++) bundles += '<span class="it">' + itemHTML(id) + "</span>";
+        bundles += "</div>";
+      }
+      let onesHtml = "";
+      for (let i = 0; i < ones; i++) onesHtml += '<span class="it">' + itemHTML(id) + "</span>";
+      return '<div class="pv-board" style="margin:4px 0;">' +
+        '<div class="pv-col"><div class="pv-head">十</div><div class="pv-body">' + (bundles || "—") + "</div></div>" +
+        '<div class="pv-col"><div class="pv-head">一</div><div class="pv-body pv-ones">' + (onesHtml || "—") + "</div></div></div>";
+    }
+    let html = '<div class="pv-eq">';
+    html += '<div class="pv-row"><span class="pv-label">' + a + "</span>" + col(aT, aO) + "</div>";
+    html += '<div class="pv-plus">＋</div>';
+    html += '<div class="pv-row"><span class="pv-label">' + b + "</span>" + col(bT, bO) + "</div>";
+    if (carry) {
+      html += '<div class="pv-carry-note">个位 ' + aO + " + " + bO + " = " + (aO + bO) + "，满 10 就捆成 <b>1 个十</b>，再和十位合起来！</div>";
+    } else {
+      html += '<div class="pv-carry-note">先加「一」再加「十」，个位还不到 10，不用进位。</div>';
+    }
+    html += "</div>";
+    return html;
+  }
+  function buildSubGuide(lvl, fromPractice) {
+    const item = drawMathItem();
+    const a = fromPractice && fromPractice.a ? fromPractice.a : ri(5, 10);
+    const b = fromPractice && fromPractice.b ? fromPractice.b : ri(1, Math.min(4, a - 1));
+    const ans = a - b;
+    const sig = "m:subguide:" + a + "-" + b + ":" + item.id;
+    pushSig("math", sig);
+    return {
+      area: "math", sub: "math", kind: "subGuide", skill: "counting", lvl: lvl || 2, item,
+      a, b, answer: String(ans), choices: numChoices(ans, 0, 10, 3, 3),
+      guideStep: 0, fromPractice: !!fromPractice, sig, wrong: 0, done: false
+    };
+  }
+
+
+function enAllowedModes(reqSub, lvl) {
     if (reqSub === "speak") return ["speak"];
     if (reqSub === "listen") {
       if (lvl === 1) return ["listen"];
-      if (lvl === 2) return ["listen", "category"];
-      if (lvl === 3) return ["clue", "listen"];
-      if (lvl === 4) return ["clue", "qa", "listen"];
-      return ["riddle", "clue", "listen"];
+      if (lvl === 2) return ["listen", "sentence", "category"];
+      if (lvl === 3) return ["clue", "describe", "listen"];
+      if (lvl === 4) return ["wh", "sentence", "listen"];
+      return ["story", "riddle", "sentence"];
     }
     if (reqSub === "word") {
       if (lvl === 1) return ["word"];
-      if (lvl === 2) return ["word", "category"];
-      if (lvl === 3) return ["word", "fill"];
-      if (lvl === 4) return ["fill", "qa", "word"];
-      return ["phonics", "fill", "word"];
+      if (lvl === 2) return ["word", "category", "sentence"];
+      if (lvl === 3) return ["describe", "word", "fill"];
+      if (lvl === 4) return ["opposite", "dialogue", "fill", "wh"];
+      return ["phonics", "dialogue", "opposite", "story"];
     }
-    // mix or daily: showcase full progression of each tier!
     if (lvl === 1) return ["listen", "word"];
-    if (lvl === 2) return ["listen", "word", "category"];
-    if (lvl === 3) return ["clue", "word", "listen", "fill"];
-    if (lvl === 4) return ["qa", "fill", "clue", "word"];
-    return ["riddle", "phonics", "qa", "fill"];
+    if (lvl === 2) return ["listen", "word", "category", "sentence"];
+    if (lvl === 3) return ["clue", "describe", "word", "speak", "sentence"];
+    if (lvl === 4) return ["wh", "opposite", "dialogue", "fill", "sentence"];
+    return ["story", "phonics", "dialogue", "riddle", "opposite", "wh"];
   }
 
   function buildEnglish(reqSub, lvl) {
@@ -1859,7 +2081,6 @@ const SVGS = {
     const modes = enAllowedModes(reqSub, lvl);
     const mode = pickNextSub("english", "en_sub_l" + lvl + "_" + reqSub, modes);
 
-    // 1. Speak (follow along)
     if (mode === "speak") {
       const target = drawVocab(pool, "en_vocab_l" + lvl);
       const phrase = lvl >= 3 ? pick(PHRASES) : null;
@@ -1869,7 +2090,6 @@ const SVGS = {
       return { area: "english", sub: "speak", mode, skill: "speaking", lvl, target, phrase, say, sig, wrong: 0, done: false };
     }
 
-    // 2. Category find ("Find the ocean animal!")
     if (mode === "category") {
       const cats = ["dino", "ocean", "insect", "reptile"];
       const cat = drawFromBag("en_cat_bag", cats, [], 1);
@@ -1886,7 +2106,6 @@ const SVGS = {
       };
     }
 
-    // 3. Clue / feature listen ("Which dinosaur has three horns?")
     if (mode === "clue") {
       const target = drawVocab(pool, "en_vocab_l" + lvl);
       const others = shuffle(pool.filter(v => v.id !== target.id)).slice(0, 3);
@@ -1899,10 +2118,105 @@ const SVGS = {
       };
     }
 
-    // 4. Q&A comprehension (habitat or action)
+    if (mode === "sentence") {
+      const sid = drawFromBag("en_sentence", EN_SENTENCES.map(x => x.id), [], 8);
+      const item = EN_SENTENCES.find(x => x.id === sid) || EN_SENTENCES[0];
+      const choices = shuffle(item.opts).map(id => ({ key: id, v: VOCAB_BY_ID[id] || { id: id, label: id, zh: id } }));
+      const sig = "en:sent:" + item.id;
+      pushSig("english", sig);
+      return {
+        area: "english", sub: "listen", mode, skill: "listening", lvl,
+        target: VOCAB_BY_ID[item.answer] || choices[0].v,
+        say: item.en, promptZh: item.zh, choices, answer: item.answer, sig, wrong: 0, done: false
+      };
+    }
+
+    if (mode === "describe") {
+      const did = drawFromBag("en_describe", EN_DESCRIBE.map(x => x.id), [], 6);
+      const item = EN_DESCRIBE.find(x => x.id === did) || EN_DESCRIBE[0];
+      const choices = shuffle(item.opts).map(id => ({ key: id, v: VOCAB_BY_ID[id] || { id: id, label: id, zh: id } }));
+      const sig = "en:desc:" + item.id;
+      pushSig("english", sig);
+      return {
+        area: "english", sub: "word", mode, skill: "word", lvl,
+        target: VOCAB_BY_ID[item.answer], say: item.promptEn, promptZh: item.promptZh,
+        chips: item.chips, choices, answer: item.answer, sig, wrong: 0, done: false
+      };
+    }
+
+    if (mode === "wh") {
+      const wid = drawFromBag("en_wh", EN_WH.map(x => x.id), [], 6);
+      const item = EN_WH.find(x => x.id === wid) || EN_WH[0];
+      let choices;
+      if (item.optsLabels) {
+        choices = shuffle(item.optsLabels).map(o => ({ key: o, label: o }));
+      } else {
+        choices = shuffle(item.opts).map(id => ({ key: id, v: VOCAB_BY_ID[id] || { id: id, label: id, zh: id } }));
+      }
+      const target = VOCAB_BY_ID[item.pic || item.answer] || VOCAB_BY_ID[item.opts && item.opts[0]] || VOCAB[0];
+      const sig = "en:wh:" + item.id;
+      pushSig("english", sig);
+      return {
+        area: "english", sub: "word", mode, skill: "word", lvl, target, wh: item.wh,
+        say: item.qEn, promptZh: item.qZh, choices, answer: item.answer,
+        labelOnly: !!item.optsLabels, showTargetPic: !item.noPic || !!item.pic, sig, wrong: 0, done: false
+      };
+    }
+
+    if (mode === "opposite") {
+      const oid = drawFromBag("en_opp", EN_OPPOSITES.map(x => x.id), [], 4);
+      const item = EN_OPPOSITES.find(x => x.id === oid) || EN_OPPOSITES[0];
+      const choices = shuffle([
+        { key: item.left.id, v: VOCAB_BY_ID[item.left.id], label: item.left.label, zh: item.left.zh },
+        { key: item.right.id, v: VOCAB_BY_ID[item.right.id], label: item.right.label, zh: item.right.zh }
+      ]);
+      const sig = "en:opp:" + item.id;
+      pushSig("english", sig);
+      return {
+        area: "english", sub: "word", mode, skill: "word", lvl,
+        target: VOCAB_BY_ID[item.answer], say: item.promptEn, promptZh: item.promptZh,
+        opp: item, choices, answer: item.answer, sig, wrong: 0, done: false
+      };
+    }
+
+    if (mode === "dialogue") {
+      const did = drawFromBag("en_dlg", EN_DIALOGUES.map(x => x.id), [], 5);
+      const item = EN_DIALOGUES.find(x => x.id === did) || EN_DIALOGUES[0];
+      let choices;
+      if (item.optsLabels) {
+        choices = shuffle(item.optsLabels).map(o => ({ key: o, label: o }));
+      } else {
+        choices = shuffle(item.opts).map(id => ({ key: id, v: VOCAB_BY_ID[id] || { id: id, label: id, zh: id } }));
+      }
+      const sig = "en:dlg:" + item.id;
+      pushSig("english", sig);
+      return {
+        area: "english", sub: "word", mode, skill: "word", lvl,
+        target: VOCAB_BY_ID[item.answer] || VOCAB[0],
+        say: item.lines.map(l => l.en).join(" "), promptZh: "补全对话",
+        dialogue: item, choices, answer: item.answer, labelOnly: !!item.optsLabels,
+        sig, wrong: 0, done: false
+      };
+    }
+
+    if (mode === "story") {
+      const sid = drawFromBag("en_story", EN_STORIES.map(x => x.id), [], 4);
+      const item = EN_STORIES.find(x => x.id === sid) || EN_STORIES[0];
+      const order = item.frames.map((_, i) => i);
+      const shuffled = shuffle(order.slice());
+      const sig = "en:story:" + item.id;
+      pushSig("english", sig);
+      return {
+        area: "english", sub: "listen", mode, skill: "listening", lvl,
+        target: VOCAB_BY_ID[item.frames[0].pic] || VOCAB[0],
+        say: item.frames.map(f => f.en).join(" "), promptZh: item.zh,
+        story: item, shuffleOrder: shuffled, picked: [], answer: order.join("-"),
+        sig, wrong: 0, done: false
+      };
+    }
+
     if (mode === "qa") {
       if (rnd(2) === 0) {
-        // Habitat Q&A
         const habPool = pool.filter(v => v.cat !== "nature");
         const target = drawVocab(habPool, "en_qa_hab");
         const say = "Where does " + article(target.say) + " " + target.say + " live?";
@@ -1914,7 +2228,6 @@ const SVGS = {
           say, promptZh: target.zh + "住在哪里？", choices, answer: target.habitat, sig, wrong: 0, done: false
         };
       } else {
-        // Action Q&A
         const qaId = drawFromBag("en_qa_act", ACTION_QA.map(x => x.id), [], 6);
         const item = ACTION_QA.find(x => x.id === qaId) || ACTION_QA[0];
         const target = VOCAB_BY_ID[item.id] || VOCAB[0];
@@ -1928,7 +2241,6 @@ const SVGS = {
       }
     }
 
-    // 5. Fill in the blank ("I can see a ___.")
     if (mode === "fill") {
       const target = drawVocab(pool, "en_vocab_l" + lvl);
       const others = shuffle(pool.filter(v => v.id !== target.id)).slice(0, 3);
@@ -1946,7 +2258,6 @@ const SVGS = {
       };
     }
 
-    // 6. Phonics initial letter (Tier 5)
     if (mode === "phonics") {
       const target = drawVocab(pool, "en_phonics");
       const firstLetter = target.label[0].toUpperCase();
@@ -1962,7 +2273,6 @@ const SVGS = {
       };
     }
 
-    // 7. English Riddle (Tier 5)
     if (mode === "riddle") {
       const target = drawVocab(pool, "en_riddle");
       const others = shuffle(pool.filter(v => v.id !== target.id)).slice(0, 3);
@@ -1975,7 +2285,6 @@ const SVGS = {
       };
     }
 
-    // 8. Standard listen / word (scaled by tier)
     const target = drawVocab(pool, "en_vocab_l" + lvl);
     const nChoices = lvl >= 2 ? 4 : 3;
     const others = shuffle(pool.filter(v => v.id !== target.id)).slice(0, nChoices - 1);
@@ -2023,29 +2332,29 @@ const SVGS = {
   const MATH_TIER_SUBS = {
     1: ["count1", "compare1", "missing1", "matchQty1"],
     2: ["addPic2", "subPic2", "make10", "pattern2"],
-    3: ["tensCount3", "addSub20", "compareExpr3", "skipCount3"],
-    4: ["tensPlace4", "twoDigit4", "seq4", "story4"],
+    3: ["tensCount3", "placeCompose3", "addSub20", "skipCount3"],
+    4: ["tensPlace4", "twoDigit4", "placeCompose3", "story4"],
     5: ["twoDigit5", "unknown5", "twoStep5", "orderNum5"]
   };
   function mathAllowedSubs(reqSub, lvl) {
     if (reqSub === "counting") {
       return lvl === 1 ? ["count1", "matchQty1"]
            : lvl === 2 ? ["addPic2", "subPic2", "make10"]
-           : lvl === 3 ? ["tensCount3", "addSub20"]
-           : lvl === 4 ? ["tensPlace4", "twoDigit4", "story4"]
+           : lvl === 3 ? ["tensCount3", "placeCompose3", "addSub20"]
+           : lvl === 4 ? ["tensPlace4", "twoDigit4", "placeCompose3"]
            : ["twoDigit5", "unknown5", "twoStep5"];
     }
     if (reqSub === "comparison") {
       return lvl <= 2 ? ["compare1", "missing1"]
-           : lvl === 3 ? ["compareExpr3", "addSub20"]
-           : lvl === 4 ? ["twoDigit4", "story4"]
+           : lvl === 3 ? ["placeCompose3", "addSub20"]
+           : lvl === 4 ? ["tensPlace4", "story4"]
            : ["orderNum5", "unknown5"];
     }
     if (reqSub === "patterns") {
       return lvl === 1 ? ["missing1", "pattern2"]
            : lvl === 2 ? ["pattern2", "make10"]
            : lvl === 3 ? ["skipCount3", "pattern2"]
-           : lvl === 4 ? ["seq4", "skipCount3"]
+           : lvl === 4 ? ["seq4", "story4"]
            : ["seq4", "orderNum5"];
     }
     return MATH_TIER_SUBS[lvl] || MATH_TIER_SUBS[1];
@@ -2151,9 +2460,9 @@ const SVGS = {
       const isAdd = rnd(2) === 0;
       let a, b, ans;
       if (isAdd) { a = ri(6, 13); b = ri(3, Math.min(9, 20 - a)); ans = a + b; }
-      else { a = ri(12, 20); b = ri(3, 9); ans = a - b; }
+      else { a = ri(8, 15); b = ri(2, Math.min(6, a - 1)); ans = a - b; }
       return Object.assign(base, {
-        skill: "counting", op: isAdd ? "+" : "-", a, b,
+        skill: "counting", op: isAdd ? "+" : "-", a, b, showPic20: true,
         choices: numChoices(ans, 1, 22, 4, 4), answer: String(ans),
         sig: "m:as20:" + (isAdd ? "+" : "-") + ":" + a + ":" + b
       });
@@ -2202,23 +2511,14 @@ const SVGS = {
         sig: "m:tp4:" + n
       });
     }
-    if (kind === "twoDigit4") {
-      const isAdd = rnd(2) === 0;
-      const byTen = rnd(2) === 0;
-      let a, b, ans;
-      if (isAdd) {
-        a = ri(21, 39);
-        b = byTen ? 10 : ri(2, Math.min(9, 49 - a));
-        ans = a + b;
-      } else {
-        a = ri(24, 49);
-        b = byTen ? 10 : ri(2, Math.min(9, a % 10 || 9));
-        ans = a - b;
-      }
+        if (kind === "twoDigit4") {
+      const aT = ri(1, 3), aO = ri(1, 8);
+      const bT = ri(1, 3), bO = ri(1, 9 - aO);
+      const a = aT * 10 + aO, b = bT * 10 + bO, ans = a + b;
       return Object.assign(base, {
-        skill: "counting", op: isAdd ? "+" : "-", a, b,
-        choices: numChoices(ans, 10, 55, 8, 4), answer: String(ans),
-        sig: "m:td4:" + (isAdd ? "+" : "-") + ":" + a + ":" + b
+        skill: "counting", op: "+", a, b, aT, aO, bT, bO, showPV: true, carry: false,
+        choices: numChoices(ans, 10, 80, 8, 4), answer: String(ans),
+        sig: "m:td4pv:" + a + "+" + b
       });
     }
     if (kind === "seq4") {
@@ -2248,15 +2548,15 @@ const SVGS = {
     }
 
     // --- TIER 5 ---
-    if (kind === "twoDigit5") {
-      const isAdd = rnd(2) === 0;
-      let a, b, ans;
-      if (isAdd) { a = ri(25, 58); b = ri(12, Math.min(39, 98 - a)); ans = a + b; }
-      else { a = ri(45, 96); b = ri(12, Math.min(38, a - 10)); ans = a - b; }
+        if (kind === "twoDigit5") {
+      const aT = ri(1, 4), aO = ri(2, 9);
+      const bT = ri(1, 4);
+      const bO = ri(Math.max(1, 10 - aO), 9);
+      const a = aT * 10 + aO, b = bT * 10 + bO, ans = a + b;
       return Object.assign(base, {
-        skill: "counting", op: isAdd ? "+" : "-", a, b,
-        choices: numChoices(ans, 10, 99, 10, 4), answer: String(ans),
-        sig: "m:td5:" + (isAdd ? "+" : "-") + ":" + a + ":" + b
+        skill: "counting", op: "+", a, b, aT, aO, bT, bO, showPV: true, carry: true,
+        choices: numChoices(ans, 20, 99, 10, 4), answer: String(ans),
+        sig: "m:td5carry:" + a + "+" + b
       });
     }
     if (kind === "unknown5") {
@@ -2300,8 +2600,20 @@ const SVGS = {
   }
 
   function buildMath(reqSub, lvl) {
-    const allowed = mathAllowedSubs(reqSub, lvl);
-    const kind = pickNextSub("math", "math_sub_l" + lvl + "_" + reqSub, allowed);
+    if (!stats.guides) stats.guides = { subtraction: false, forceSubGuide: false };
+    let kind;
+    if (stats.guides.preferSubPractice) {
+      stats.guides.preferSubPractice = false;
+      kind = "subPic2";
+    } else {
+      const allowed = mathAllowedSubs(reqSub, lvl);
+      kind = pickNextSub("math", "math_sub_l" + lvl + "_" + reqSub, allowed);
+    }
+    if (kind === "subPic2" && (!stats.guides.subtraction || stats.guides.forceSubGuide)) {
+      stats.guides.forceSubGuide = false;
+      save();
+      return buildSubGuide(lvl, null);
+    }
     let cand = null;
     for (let i = 0; i < 12; i++) {
       cand = buildMathOnce(kind, lvl);
@@ -2390,12 +2702,88 @@ const SVGS = {
     const modeNames = {
       listen: "英语 · 听音选图", word: "英语 · 看图选词", category: "英语 · 分类找动物",
       clue: "英语 · 特征线索", qa_hab: "英语 · 栖息地问答", qa_act: "英语 · 趣味问答",
-      fill: "英语 · 补全句子", phonics: "英语 · 自然拼读", riddle: "英语 · 英文小谜语", speak: "英语 · 跟我读"
+      fill: "英语 · 补全句子", phonics: "英语 · 开头音", riddle: "英语 · 英文小谜语", speak: "英语 · 跟我读",
+      sentence: "英语 · 听短句选图", describe: "英语 · 描述找图", wh: "英语 · Who/What/Where",
+      opposite: "英语 · 反义词", dialogue: "英语 · 简单对话", story: "英语 · 故事排图"
     };
     tag.className = "q-tag en";
     tag.textContent = modeNames[q.mode] || "英语";
+    body.innerHTML = "";
+    ch.innerHTML = "";
 
     if (q.mode === "speak") { renderSpeak(); return; }
+
+    if (q.mode === "story") {
+      prompt.innerHTML = '把三张图按故事顺序点出来 <span class="en">' + q.story.title + "</span>";
+      const row = document.createElement("div");
+      row.className = "story-seq";
+      row.id = "storySeq";
+      q.picked = [];
+      q.shuffleOrder.forEach((fi) => {
+        const fr = q.story.frames[fi];
+        const card = document.createElement("div");
+        card.className = "story-card";
+        card.dataset.fi = String(fi);
+        card.innerHTML = '<div class="pic">' + itemHTML(fr.pic) + '</div><div style="font-size:12px;font-weight:800;margin-top:4px;">' + fr.zh + "</div>";
+        card.addEventListener("click", () => {
+          if (q.done) return;
+          unlockAudio();
+          if (card.classList.contains("picked")) return;
+          q.picked.push(fi);
+          card.classList.add("picked");
+          card.innerHTML = '<span class="ord">' + q.picked.length + "</span>" + card.innerHTML;
+          speak(fr.en, "en-US");
+          sfxTap();
+          if (q.picked.length === 3) {
+            const got = q.picked.join("-");
+            if (got === q.answer) {
+              q.done = true;
+              row.querySelectorAll(".story-card").forEach(c => c.classList.add("done-ok"));
+              const first = q.wrong === 0;
+              q.firstTry = first;
+              recordResult(first, first ? 1 : 0);
+              const diff = updateDifficulty(q.area, first);
+              save();
+              $("starCount").textContent = stats.stars;
+              renderLadderBar(q.area, (diff.leveledUp || diff.hitMax) ? 3 : stats.streak[q.area].ok, diff.newLvl);
+              if (diff.banner) showLevelUpBanner(diff.banner);
+              if (first) { sfxGood(); sparkle(); }
+              speak("Great story, Sandy!", "en-US");
+              setBubble("故事顺序完全正确！太棒了！⭐", "good", diff.msg);
+              showNext();
+            } else {
+              q.wrong++;
+              sfxSoft();
+              if (q.wrong === 1) {
+                setBubble("顺序还不对哦。点 🔊 听完整故事，再重新排一次！", "hint");
+                speak(q.say, "en-US");
+                q.picked = [];
+                row.querySelectorAll(".story-card").forEach(c => {
+                  c.classList.remove("picked");
+                  const f2 = q.story.frames[Number(c.dataset.fi)];
+                  c.innerHTML = '<div class="pic">' + itemHTML(f2.pic) + '</div><div style="font-size:12px;font-weight:800;margin-top:4px;">' + f2.zh + "</div>";
+                });
+              } else {
+                q.done = true;
+                recordResult(false, 0);
+                const diff = updateDifficulty(q.area, false);
+                save();
+                renderLadderBar(q.area);
+                setBubble("正确顺序是：1→2→3 按 First / Then / At last。下一题再试！", "answer", diff.msg);
+                speak("First, then, at last.", "en-US");
+                showNext();
+              }
+            }
+          }
+        });
+        row.appendChild(card);
+      });
+      body.appendChild(row);
+      body.appendChild(listenButton("听完整故事 Listen to the story", true));
+      setBubble("先听故事，再按 First → Then → At last 的顺序点图！");
+      speak(q.say, "en-US");
+      return;
+    }
 
     if (q.mode === "listen") {
       prompt.innerHTML = '听一听，点出对应的图片 <span class="en">Listen and tap!</span>';
@@ -2411,6 +2799,60 @@ const SVGS = {
       q.choices.forEach(o => ch.appendChild(makeChoice(o, "", '<div class="pic">' + picOf(o.v) + "</div>")));
       setBubble("下面哪一个是 " + q.catInfo.en + "（" + q.catInfo.zh + "）？");
       speak(q.say, "en-US");
+    } else if (q.mode === "sentence") {
+      prompt.innerHTML = q.promptZh + ' <span class="en">' + q.say + "</span>";
+      body.appendChild(listenButton("再听短句 Listen", true));
+      ch.className = "choices c3";
+      q.choices.forEach(o => ch.appendChild(makeChoice(o, "", '<div class="pic">' + picOf(o.v) + "</div>")));
+      setBubble("听懂句子的意思，再选出对应的图片！");
+      speak(q.say, "en-US");
+    } else if (q.mode === "describe") {
+      prompt.innerHTML = q.promptZh + ' <span class="en">' + q.say + "</span>";
+      body.innerHTML = '<div>' + (q.chips || []).map(c => '<span class="desc-chip">' + c + "</span>").join("") + "</div>";
+      body.appendChild(listenButton("再听一遍 Listen", true));
+      ch.className = "choices c3";
+      q.choices.forEach(o => ch.appendChild(makeChoice(o, "", '<div class="pic">' + picOf(o.v) + "</div>")));
+      setBubble("按大小、颜色或动作描述来找图！");
+      speak(q.say, "en-US");
+    } else if (q.mode === "wh") {
+      prompt.innerHTML = q.promptZh + ' <span class="en">' + q.say + "</span>";
+      if (q.showTargetPic && q.target) {
+        body.innerHTML = '<div class="pic-stage"><div class="big-pic">' + picOf(q.target) + "</div></div>";
+      }
+      body.appendChild(listenButton("再听问题 Listen", true));
+      ch.className = q.labelOnly ? "choices words" : "choices c3";
+      q.choices.forEach(o => {
+        if (q.labelOnly) ch.appendChild(makeChoice(o, "word", o.label));
+        else ch.appendChild(makeChoice(o, "", '<div class="pic">' + picOf(o.v) + "</div>"));
+      });
+      setBubble("这是 " + (q.wh || "wh") + " 问句，想一想再选！");
+      speak(q.say, "en-US");
+    } else if (q.mode === "opposite") {
+      prompt.innerHTML = q.promptZh + ' <span class="en">' + q.say + "</span>";
+      body.innerHTML = '<div class="opp-pair">' +
+        '<div class="opp-card"><div class="pic">' + picOf(VOCAB_BY_ID[q.opp.left.id]) + '</div><div style="font-weight:900;">' + q.opp.left.label + "（" + q.opp.left.zh + "）</div></div>" +
+        '<div style="font-size:28px;font-weight:900;color:#DB2777;">VS</div>' +
+        '<div class="opp-card"><div class="pic">' + picOf(VOCAB_BY_ID[q.opp.right.id]) + '</div><div style="font-weight:900;">' + q.opp.right.label + "（" + q.opp.right.zh + "）</div></div>" +
+        "</div>";
+      body.appendChild(listenButton("再听一遍 Listen", true));
+      ch.className = "choices words";
+      q.choices.forEach(o => ch.appendChild(makeChoice(o, "word", o.label + "（" + o.zh + "）")));
+      setBubble("反义词小挑战：按问题选出正确的一边！");
+      speak(q.say, "en-US");
+    } else if (q.mode === "dialogue") {
+      prompt.innerHTML = '补全对话 <span class="en">Finish the dialogue</span>';
+      const dlg = q.dialogue;
+      body.innerHTML = '<div class="dlg-box">' + dlg.lines.map(l =>
+        '<div class="dlg-line"><span class="who">' + l.who + ":</span> " + l.en + "<br><span style=\"color:#6B7280;font-size:14px;\">" + l.zh + "</span></div>"
+      ).join("") + "</div>";
+      body.appendChild(listenButton("听对话 Listen", true));
+      ch.className = q.labelOnly ? "choices words" : "choices c3";
+      q.choices.forEach(o => {
+        if (q.labelOnly) ch.appendChild(makeChoice(o, "word", o.label));
+        else ch.appendChild(makeChoice(o, "word", o.v.label));
+      });
+      setBubble("先听老师和 Sandy 的对话，再把横线补完整！");
+      speak(dlg.lines.map(l => l.en).join(" "), "en-US");
     } else if (q.mode === "clue") {
       prompt.innerHTML = q.clueZh + ' <span class="en">' + q.say + "</span>";
       body.appendChild(listenButton("听英文线索 Listen", true));
@@ -2448,7 +2890,7 @@ const SVGS = {
       q.choices.forEach(o => ch.appendChild(makeChoice(o, "word", o.v.label)));
       setBubble("看图片，把正确的英文单词填进横线里！");
     } else if (q.mode === "phonics") {
-      prompt.innerHTML = '自然拼读：这个单词以哪个字母开头？ <span class="en">' + q.say + "</span>";
+      prompt.innerHTML = '开头音：这个单词以哪个字母开头？ <span class="en">' + q.say + "</span>";
       body.innerHTML = '<div class="pic-stage"><div class="big-pic">' + picOf(q.target) + "</div></div>";
       body.appendChild(listenButton("再听一遍单词 " + q.target.label, true));
       ch.className = "choices c4";
@@ -2456,7 +2898,6 @@ const SVGS = {
       setBubble("仔细听开头音，选出 " + q.target.zh + " 的首字母！");
       speak(q.target.say, "en-US");
     } else {
-      // word
       prompt.innerHTML = '看图片，选出正确的英文 <span class="en">Look and choose!</span>';
       body.innerHTML = '<div class="pic-stage"><div class="big-pic">' + picOf(q.target) + "</div></div>";
       ch.className = "choices words";
@@ -2471,16 +2912,23 @@ const SVGS = {
     tag.className = "q-tag math";
     const kindNames = {
       count1: "数学 · 数一数", compare1: "数学 · 比多少", missing1: "数学 · 找缺数", matchQty1: "数学 · 数字配数量",
-      addPic2: "数学 · 看图加法", subPic2: "数学 · 看图减法", make10: "数学 · 凑 10 填空", pattern2: "数学 · 图形规律",
-      tensCount3: "数学 · 十个一捆", addSub20: "数学 · 20以内加减", compareExpr3: "数学 · 比大小", skipCount3: "数学 · 跳数规律",
-      tensPlace4: "数学 · 十位与个位", twoDigit4: "数学 · 两位数加减", seq4: "数学 · 数列侦探", story4: "数学 · 恐龙应用题",
-      twoDigit5: "数学 · 100以内挑战", unknown5: "数学 · 填未知数", twoStep5: "数学 · 两步小故事", orderNum5: "数学 · 大小排序"
+      addPic2: "数学 · 看图加法", subPic2: "数学 · 看图减法", subGuide: "数学 · 减法拿走小课", make10: "数学 · 凑 10 填空", pattern2: "数学 · 图形规律",
+      tensCount3: "数学 · 十个一捆", placeCompose3: "数学 · 十和一", addSub20: "数学 · 20以内加减", compareExpr3: "数学 · 比大小", skipCount3: "数学 · 跳数规律",
+      tensPlace4: "数学 · 十位与个位", twoDigit4: "数学 · 两位数加法（十|一）", seq4: "数学 · 数列侦探", story4: "数学 · 恐龙应用题",
+      twoDigit5: "数学 · 进位加法（捆成十）", unknown5: "数学 · 填未知数", twoStep5: "数学 · 两步小故事", orderNum5: "数学 · 大小排序"
     };
     tag.textContent = kindNames[q.kind] || "数学";
 
-    if (q.kind === "count1" || q.kind === "tensCount3" || q.kind === "tensPlace4") {
+    if (q.kind === "tensPlace4") {
+      prompt.innerHTML = "看「十」和「一」：一共是多少" + q.item.zh + '？ <span class="en">Tens and ones</span>';
+      body.innerHTML = placeValueHTML(q.n, q.item.id).replace(/<div class="pv-num"[^>]*>[^<]*<\/div>/, '<div class="pv-num" style="text-align:center;">= ?</div>');
+      ch.className = "choices c4";
+      q.choices.forEach(o => ch.appendChild(makeChoice(o, "num", o.label)));
+      setBubble("左边是十（一捆10个），右边是一。先数几个十，再加几个一。");
+      speak("几个十，几个一。", "zh-CN");
+    } else if (q.kind === "count1" || q.kind === "tensCount3") {
       const groupTens = q.kind !== "count1";
-      prompt.innerHTML = (q.kind === "tensPlace4" ? "左边每捆是 10 个，一共有多少" : "一共有多少") + q.item.zh + '？ <span class="en">How many?</span>';
+      prompt.innerHTML = "一共有多少" + q.item.zh + '？ <span class="en">How many?</span>';
       body.innerHTML = '<div class="count-stage" id="countStage">' + groupedItems(q.n, q.item.id, groupTens) + "</div>";
       let cnt = 0;
       body.querySelectorAll(".it").forEach(el => el.addEventListener("click", () => {
@@ -2549,13 +2997,108 @@ const SVGS = {
       ch.className = "choices c3";
       q.choices.forEach(o => ch.appendChild(makeChoice(o, "", '<div class="pic">' + itemHTML(o.pic) + "</div>")));
       setBubble("大声从左往右念一遍，看看它们怎么轮流出现！");
-    } else if (q.kind === "addSub20" || q.kind === "twoDigit4" || q.kind === "twoDigit5") {
-      const sym = q.op === "+" ? "＋" : "－";
-      prompt.innerHTML = '算一算，选出正确答案！ <span class="en">Calculate!</span>';
-      body.innerHTML = '<div class="calc-big" style="font-size:48px;margin:14px 0;">' + q.a + " " + sym + " " + q.b + " = ?</div>";
+    } else if (q.kind === "subGuide") {
+      prompt.innerHTML = '减法小课：拿走以后还剩多少？ <span class="en">Take away!</span>';
+      const stage = document.createElement("div");
+      stage.className = "guide-box";
+      stage.innerHTML = '<div class="calc-big">' + q.a + " － " + q.b + ' = ?</div><div class="mini-stage" id="guideStage"></div><div class="guide-actions" id="guideActions"></div>';
+      body.appendChild(stage);
+      const gs = $("guideStage");
+      for (let i = 0; i < q.a; i++) {
+        const sp = document.createElement("span");
+        sp.className = "it take-anim";
+        sp.innerHTML = itemHTML(q.item.id);
+        gs.appendChild(sp);
+      }
+      const actions = $("guideActions");
+      const btnTake = document.createElement("button");
+      btnTake.className = "btn-take";
+      btnTake.textContent = "👉 拿走 " + q.b + " 个";
+      const btnKnow = document.createElement("button");
+      btnKnow.className = "btn-know hidden";
+      btnKnow.textContent = "我知道了，去做练习";
+      actions.appendChild(btnTake);
+      actions.appendChild(btnKnow);
+      ch.className = "choices c3 hidden";
+      setBubble("减法就是：原来有一些，拿走几个以后，还剩多少。先点「拿走」看一看！");
+      btnTake.addEventListener("click", () => {
+        unlockAudio();
+        const items = Array.from(gs.querySelectorAll(".it"));
+        let removed = 0;
+        items.forEach((el, idx) => {
+          if (idx >= q.a - q.b) {
+            el.classList.add("away", "gone");
+            removed++;
+          }
+        });
+        speak("减法就是拿走以后还剩多少。原来有 " + q.a + " 个，拿走 " + q.b + " 个，还剩 " + (q.a - q.b) + " 个。", "zh-CN");
+        setBubble("看：划掉的是拿走的。数一数还剩下几个，再选答案！");
+        btnTake.classList.add("hidden");
+        ch.className = "choices c3";
+        ch.innerHTML = "";
+        q.choices.forEach(o => ch.appendChild(makeChoice(o, "num", o.label)));
+        btnKnow.classList.remove("hidden");
+      });
+      btnKnow.addEventListener("click", () => {
+        unlockAudio();
+        if (!stats.guides) stats.guides = { subtraction: false, forceSubGuide: false };
+        stats.guides.subtraction = true;
+        stats.guides.forceSubGuide = false;
+        stats.guides.preferSubPractice = true;
+        q.done = true;
+        q.firstTry = true;
+        q.skipScore = true;
+        if (session.kind === "daily") session.idx++; else session.freeDone++;
+        save();
+        speak("太好了！我们去做几道练习。", "zh-CN");
+        setBubble("引导课完成！下一题开始看图减法练习。", "good");
+        showNext();
+      });
+    } else if (q.kind === "placeCompose3") {
+      if (q.placeMode === "build") {
+        prompt.innerHTML = '有 <b>' + q.tens + '</b> 个十和 <b>' + q.ones + '</b> 个一，是多少？ <span class="en">Tens and ones</span>';
+        body.innerHTML = placeValueHTML(q.n, q.item.id);
+        // hide the = n at bottom for build mode - rebuild without final number
+        body.innerHTML = placeValueHTML(q.tens * 10 + q.ones, q.item.id).replace(/<div class="pv-num"[^>]*>[^<]*<\/div>/, '<div class="pv-num" style="text-align:center;">= ?</div>');
+      } else if (q.ask === "tens") {
+        prompt.innerHTML = '这个数里有几个「十」？ <span class="en">How many tens?</span>';
+        body.innerHTML = placeValueHTML(q.n, q.item.id);
+      } else if (q.ask === "ones") {
+        prompt.innerHTML = '这个数里有几个「一」？ <span class="en">How many ones?</span>';
+        body.innerHTML = placeValueHTML(q.n, q.item.id);
+      } else {
+        prompt.innerHTML = '左边每捆是 10，一共是多少？ <span class="en">What number?</span>';
+        body.innerHTML = placeValueHTML(q.n, q.item.id).replace(/<div class="pv-num"[^>]*>[^<]*<\/div>/, '<div class="pv-num" style="text-align:center;">= ?</div>');
+      }
       ch.className = "choices c4";
       q.choices.forEach(o => ch.appendChild(makeChoice(o, "num", o.label)));
-      setBubble("先算个位再看十位，慢慢算一定对！");
+      setBubble("一捆就是 10 个「一」。先数有几个十，再数零散的一。");
+      speak("一捆是十，零散的是一。", "zh-CN");
+    } else if (q.kind === "addSub20") {
+      const sym = q.op === "+" ? "＋" : "－";
+      prompt.innerHTML = q.op === "+"
+        ? ("把它们合起来： " + q.a + " ＋ " + q.b + " = ?")
+        : ("拿走以后还剩多少： " + q.a + " － " + q.b + " = ?");
+      let vis = '<div class="mini-stage">';
+      if (q.op === "+") {
+        vis += groupedItems(q.a, q.item.id, false) + '<span style="font-size:34px;font-weight:900;color:#EA580C;padding:0 8px;">＋</span>' + groupedItems(q.b, q.item.id, false);
+      } else {
+        let kept = ""; for (let i = 0; i < q.a - q.b; i++) kept += '<span class="it">' + itemHTML(q.item.id) + "</span>";
+        let gone = ""; for (let i = 0; i < q.b; i++) gone += '<span class="it gone">' + itemHTML(q.item.id) + "</span>";
+        vis += kept + gone;
+      }
+      vis += "</div>";
+      body.innerHTML = '<div class="calc-big">' + q.a + " " + sym + " " + q.b + " = ?</div>" + vis;
+      ch.className = "choices c4";
+      q.choices.forEach(o => ch.appendChild(makeChoice(o, "num", o.label)));
+      setBubble(q.op === "+" ? "合起来数一数！" : "划掉的是拿走的，只数剩下的！");
+    } else if (q.kind === "twoDigit4" || q.kind === "twoDigit5") {
+      prompt.innerHTML = (q.carry ? "进位加法：个位满 10 就捆成 1 个十" : "两位数加法：对齐「十」和「一」") + ' <span class="en">Tens and ones</span>';
+      body.innerHTML = '<div class="calc-big">' + q.a + " ＋ " + q.b + ' = ?</div>' + placeValueAddHTML(q.a, q.b, q.item.id, !!q.carry);
+      ch.className = "choices c4";
+      q.choices.forEach(o => ch.appendChild(makeChoice(o, "num", o.label)));
+      setBubble(q.carry ? "先看个位：加起来满 10，捆成一个十，再和十位合起来。" : "先加个位（一），再加十位（十），不用进位。");
+      speak(q.carry ? "个位满十，捆成一个十。" : "先加一，再加十。", "zh-CN");
     } else if (q.kind === "compareExpr3") {
       prompt.innerHTML = q.ask === "bigger" ? '比大小：哪一边<b>更大</b>？ <span class="en">Which is bigger?</span>' : '比大小：哪一边<b>更小</b>？ <span class="en">Which is smaller?</span>';
       body.innerHTML = '<div class="expr-stage"><div class="expr-pill">' + q.leftText + '</div><div class="expr-vs">VS</div><div class="expr-pill">' + q.rightText + "</div></div>";
@@ -2603,11 +3146,19 @@ const SVGS = {
       if (q.mode === "qa_act") return "想想" + q.target.zh + "最拿手的本领是什么？";
       if (q.mode === "phonics") return "听听 " + q.target.label + " 最前面的发音，是哪个字母？";
       if (q.mode === "fill") return "图上是" + q.target.zh + "，找出它的英文单词！";
+      if (q.mode === "sentence") return "再听一遍短句，抓住谁在做什么！";
+      if (q.mode === "describe") return "按描述词想一想：大小、颜色还是动作？";
+      if (q.mode === "wh") return "这是 " + (q.wh || "") + " 问句，再听一遍问题！";
+      if (q.mode === "opposite") return "反义词：一边和另一边意思相反，再比一比！";
+      if (q.mode === "dialogue") return "先听完整对话，想想横线里缺了哪个词！";
+      if (q.mode === "story") return "记住 First → Then → At last 的顺序！";
       if (q.sub === "listen") return "再听一次 🔊，找找" + q.target.zh + "的图片！";
       return "这是" + q.target.zh + "，它的英文以 " + q.target.label[0].toUpperCase() + " 开头，再试一次！";
     }
     if (q.area === "math") {
-      if (q.kind === "count1" || q.kind === "tensCount3" || q.kind === "tensPlace4") return "慢慢点着图再数一遍，每框正好是 10 个哦！";
+      if (q.kind === "subGuide") return "点「拿走」，看划掉的走了，再数剩下的！";
+      if (q.kind === "count1" || q.kind === "tensCount3") return "慢慢点着图再数一遍！";
+      if (q.kind === "tensPlace4" || q.kind === "placeCompose3") return "一捆是 10。先数几个十，再数几个一！";
       if (q.kind === "compare1") return "再分别数一数左边和右边有几个，比一比！";
       if (q.kind === "missing1") return "从第一个数开始，一个一个往后数！";
       if (q.kind === "matchQty1") return "数一数每张卡片里有几个，找出正好是 " + q.targetN + " 个的那张！";
@@ -2619,6 +3170,8 @@ const SVGS = {
       if (q.kind === "story4" || q.kind === "twoStep5") return "点 🔊 再听一遍故事，注意是变多（加）还是变少（减）！";
       if (q.kind === "unknown5") return "把选项代入问号试着算一算，看哪个让等式成立！";
       if (q.kind === "orderNum5") return "先看十位上的数字，十位越" + (q.ask === "max" ? "大" : "小") + "，这个数就越" + (q.ask === "max" ? "大" : "小") + "！";
+      if (q.kind === "twoDigit4" || q.kind === "twoDigit5") return q.carry ? "个位满 10 要捆成 1 个十，再和十位合起来！" : "先加右边的「一」，再加左边的「十」！";
+      if (q.kind === "addSub20") return q.op === "+" ? "合起来数一数！" : "划掉拿走的，数剩下的！";
       return "再仔细算一算，你一定能算对！";
     }
     return logicHint();
@@ -2632,7 +3185,11 @@ const SVGS = {
         return q.target.zh + "住在 " + (h ? h.label + "（" + h.zh + "）" : q.answer) + "。";
       }
       if (q.mode === "qa_act") return "正确答案是：" + q.answer + "！";
-      return "正确答案是 " + q.target.label + "（" + q.target.zh + "）！";
+      if (q.mode === "dialogue") return "完整句子是：" + (q.dialogue && q.dialogue.full ? q.dialogue.full : q.answer) + "！";
+      if (q.mode === "opposite") return "正确答案是 " + q.answer + " 这一边！";
+      if (q.mode === "wh" && q.labelOnly) return "正确答案是：" + q.answer + "！";
+      if (q.mode === "story") return "顺序是 First → Then → At last！";
+      return "正确答案是 " + (q.target ? (q.target.label + "（" + q.target.zh + "）") : q.answer) + "！";
     }
     if (q.area === "math") {
       if (q.kind === "missing1" || q.kind === "skipCount3" || q.kind === "seq4") {
@@ -2647,6 +3204,9 @@ const SVGS = {
       if (q.kind === "compareExpr3") return "左边是 " + q.lv + "，右边是 " + q.rv + "！";
       if (q.kind === "story4" || q.kind === "twoStep5") return "算式是 " + q.storyExp + "！";
       if (q.kind === "unknown5") return "因为 " + q.exp + "，所以问号是 " + q.answer + "！";
+      if (q.kind === "placeCompose3") return q.placeMode === "build" ? (q.tens + " 个十和 " + q.ones + " 个一 = " + q.answer) : ("正确答案是 " + q.answer + "！");
+      if (q.kind === "twoDigit4" || q.kind === "twoDigit5") return q.a + " ＋ " + q.b + " = " + q.answer + (q.carry ? "（个位满十，捆成一个十）" : "（先加一再加十）") + "！";
+      if (q.kind === "subGuide") return "拿走以后还剩 " + q.answer + " 个！";
       return "正确答案是 " + q.answer + "！";
     }
     return logicReveal();
@@ -2711,26 +3271,33 @@ const SVGS = {
       q.firstTry = first;
       btn.classList.add("correct-pick");
       Array.from($("choices").children).forEach(c => c.classList.add("disabled"));
-      const stars = first ? 1 : 0;
-      recordResult(first, stars);
-      const diff = updateDifficulty(q.area, first);
+
+      if (q.kind === "subGuide") {
+        if (!stats.guides) stats.guides = { subtraction: false, forceSubGuide: false };
+        stats.guides.subtraction = true;
+        stats.guides.forceSubGuide = false;
+        stats.guides.preferSubPractice = true;
+      }
+
+      const stars = q.skipScore ? 0 : (first ? 1 : 0);
+      if (!q.skipScore) recordResult(first, stars);
+      const diff = q.skipScore ? { leveledUp: false, hitMax: false, banner: "", msg: "", newLvl: stats.level[q.area], speakZh: "" } : updateDifficulty(q.area, first);
       save();
       $("starCount").textContent = stats.stars;
-      // Show 3 lit dots on level-up celebration, otherwise current streak
       renderLadderBar(q.area, (diff.leveledUp || diff.hitMax) ? 3 : stats.streak[q.area].ok, diff.newLvl);
       if (diff.banner) showLevelUpBanner(diff.banner);
 
-      const roundPraised = q.area === "logic" || (session.kind === "daily" && session.idx >= session.plan.length);
       let praise = first ? pick(PRAISE) : "你找到答案啦，真棒！";
       if (q.area === "logic") praise = "🎉 太棒了，Sandy！ Great job, Sandy!";
+      if (q.kind === "subGuide") praise = "对啦！拿走以后还剩 " + q.answer + " 个。减法就是拿走以后还剩多少！";
       if (q.area === "english" && q.target) {
         const extraEn = q.mode === "phonics" ? (q.answer + " for " + q.target.say)
           : q.mode === "fill" ? q.say
+          : q.mode === "dialogue" ? (q.dialogue && q.dialogue.full ? q.dialogue.full : q.say)
           : (q.phrase ? phraseText(q.phrase, q.target) : q.target.say);
         praise += " " + extraEn + "（" + q.target.zh + "）";
       }
 
-      // Synchronous audio & speech (iPad Safari safe!)
       if (diff.leveledUp || diff.hitMax) {
         sfxLevelUp(); sparkle(); sparkle();
         const lines = [{ t: diff.speakZh, lang: "zh-CN" }];
@@ -2743,23 +3310,41 @@ const SVGS = {
       } else {
         if (first) { sfxGood(); sparkle(); } else { tone(523, 0, 0.2, "triangle", 0.12); }
         if (q.area === "english" && q.target) {
-          const toSay = q.mode === "fill" ? q.say : q.target.say;
+          const toSay = q.mode === "fill" || q.mode === "sentence" || q.mode === "dialogue" ? (q.dialogue && q.dialogue.full ? q.dialogue.full : q.say) : q.target.say;
           speak(toSay, "en-US");
+        } else if (q.kind === "subGuide") {
+          speak("减法就是拿走以后还剩多少。还剩 " + q.answer + " 个。", "zh-CN");
         } else {
           speak(praise.replace(/[！!，].*$/, ""), "zh-CN");
         }
       }
 
-      setBubble(praise + (first ? " ⭐" : ""), "good", diff.msg);
+      setBubble(praise + (first && !q.skipScore ? " ⭐" : ""), "good", diff.msg);
       showNext();
     } else {
       q.wrong++;
       btn.classList.add("wrong-pick");
+
+      // Subtraction practice: on wrong, return to guided take-away lesson (no direct answer dump)
+      if ((q.kind === "subPic2" || (q.kind === "addSub20" && q.op === "-")) && q.wrong >= 1) {
+        if (!stats.guides) stats.guides = { subtraction: false, forceSubGuide: false };
+        stats.guides.forceSubGuide = true;
+        save();
+        sfxSoft();
+        setBubble("先回到「拿走」小课，看清楚再试！", "hint");
+        speak("减法就是拿走以后还剩多少。我们再看一遍。", "zh-CN");
+        const keep = { a: q.a, b: q.b };
+        q = buildSubGuide(stats.level.math || 2, keep);
+        renderLadderBar(q.area);
+        renderQuestion();
+        return;
+      }
+
       if (q.wrong === 1) {
         sfxSoft();
         const h = hintText();
         setBubble(h, "hint");
-        if (q.area === "english" && q.sub === "listen") speakLines([{ t: q.say, lang: "en-US" }, { t: h.replace(/🔊/g, ""), lang: "zh-CN" }]);
+        if (q.area === "english" && (q.sub === "listen" || q.mode === "sentence" || q.mode === "story")) speakLines([{ t: q.say, lang: "en-US" }, { t: h.replace(/🔊/g, ""), lang: "zh-CN" }]);
         else speak(h.replace(/🔊/g, ""), "zh-CN");
       } else {
         q.done = true;
