@@ -4151,8 +4151,12 @@ function enAllowedModes(reqSub, lvl) {
   // expose for verification only (no network)
   window.__sandy = {
     get stats() { return stats; },
+    setStats(p) { Object.assign(stats, p); save(); return stats; },
     get q() { return q; },
+    setQ(v) { q = v; },
     get session() { return session; },
+    startSession, nextQuestion, buildMath, buildMathOnce, buildEnglish, buildSubGuide,
+    renderQuestion, renderLadderBar, pushSig, save, show,
     VOCAB, SVGS, makeSudoku, countSolutions, adjustLevel
   };
 
